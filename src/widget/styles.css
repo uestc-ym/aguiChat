@@ -1,0 +1,411 @@
+/*
+ * 所有样式集中在这里，构建时作为字符串注入 Shadow Root。
+ * 不要在 .vue 文件里写 <style>（Rollup 下没有 CSS 注入管线，且会泄漏到宿主页面）。
+ * 主题色通过宿主元素上的 CSS 变量 --agui-primary 控制。
+ */
+.agui-root {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #1f2937;
+  -webkit-font-smoothing: antialiased;
+  text-align: left;
+}
+.agui-root *,
+.agui-root *::before,
+.agui-root *::after {
+  box-sizing: border-box;
+}
+
+.agui-launcher {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: 56px;
+  height: 56px;
+  border: none;
+  border-radius: 50%;
+  background: var(--agui-primary, #4f46e5);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.24);
+  transition: transform 0.16s ease, opacity 0.16s ease, box-shadow 0.16s ease;
+}
+.agui-launcher:hover {
+  transform: scale(1.06);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.3);
+}
+.agui-launcher:focus-visible,
+.agui-close:focus-visible,
+.agui-send:focus-visible {
+  outline: 2px solid var(--agui-primary, #4f46e5);
+  outline-offset: 2px;
+}
+.agui-root[data-position="left"] .agui-launcher {
+  left: 24px;
+  right: auto;
+}
+
+.agui-panel {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: var(--agui-width, 380px);
+  height: var(--agui-height, 600px);
+  max-height: var(--agui-max-height, calc(100vh - 48px));
+  max-height: var(--agui-max-height, calc(100dvh - 48px));
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28), 0 4px 16px rgba(15, 23, 42, 0.12);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(14px) scale(0.98);
+  transform-origin: bottom right;
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+}
+.agui-root[data-position="left"] .agui-panel {
+  left: 24px;
+  right: auto;
+  transform-origin: bottom left;
+}
+.agui-root[data-open="true"] .agui-panel {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+.agui-root[data-open="true"] .agui-launcher {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.8);
+}
+
+.agui-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--agui-primary, #4f46e5);
+  color: #ffffff;
+}
+.agui-header-text {
+  flex: 1;
+  min-width: 0;
+}
+.agui-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agui-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 12px;
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agui-subtitle:empty {
+  display: none;
+}
+.agui-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.agui-new {
+  height: 32px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font: inherit;
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.agui-new:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+.agui-new:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+.agui-close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.agui-close:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.agui-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  background: #f6f7fb;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.agui-msg {
+  max-width: 84%;
+  padding: 9px 12px;
+  border-radius: 14px;
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.agui-msg-user {
+  align-self: flex-end;
+  background: var(--agui-primary, #4f46e5);
+  color: #ffffff;
+  border-bottom-right-radius: 4px;
+}
+.agui-msg-assistant {
+  align-self: flex-start;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-bottom-left-radius: 4px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.agui-msg-error {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+.agui-msg-muted {
+  color: #6b7280;
+}
+.agui-text {
+  white-space: pre-wrap;
+}
+
+.agui-code {
+  margin: 8px 0 2px;
+  padding: 10px 12px;
+  background: #111827;
+  color: #e5e7eb;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.5;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  white-space: pre;
+  tab-size: 2;
+}
+.agui-code:first-child {
+  margin-top: 0;
+}
+.agui-code:last-child {
+  margin-bottom: 0;
+}
+.agui-code[data-lang]::before {
+  content: attr(data-lang);
+  display: block;
+  margin-bottom: 6px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9ca3af;
+}
+
+.agui-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 2px 0;
+}
+.agui-typing i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #9ca3af;
+  animation: agui-blink 1.2s infinite ease-in-out;
+}
+.agui-typing i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.agui-typing i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes agui-blink {
+  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-2px); }
+}
+
+.agui-footer {
+  flex: none;
+  background: #ffffff;
+  border-top: 1px solid #e5e7eb;
+}
+
+.agui-skills {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 10px 12px 0;
+  scrollbar-width: thin;
+}
+.agui-skills::-webkit-scrollbar {
+  height: 6px;
+}
+.agui-skills::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 3px;
+}
+.agui-skills[data-disabled="true"] {
+  opacity: 0.55;
+  pointer-events: none;
+}
+.agui-skill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #f3f4f6;
+  color: #1f2937;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.agui-skill:hover {
+  background: #eef0f4;
+  border-color: #d1d5db;
+}
+.agui-skill:focus-visible {
+  outline: 2px solid var(--agui-primary, #4f46e5);
+  outline-offset: 2px;
+}
+.agui-skill-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  object-fit: contain;
+}
+.agui-skill-emoji {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+
+.agui-composer {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #ffffff;
+}
+.agui-input {
+  flex: 1;
+  min-height: 38px;
+  max-height: 120px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 12px;
+  background: #f3f4f6;
+  color: inherit;
+  font: inherit;
+  line-height: 1.5;
+  resize: none;
+  outline: none;
+}
+.agui-input::placeholder {
+  color: #9ca3af;
+}
+.agui-input:focus {
+  background: #eef0f4;
+  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.12);
+}
+.agui-send {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  background: var(--agui-primary, #4f46e5);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+.agui-send:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.agui-send.agui-stop {
+  background: #ef4444;
+  opacity: 1;
+}
+
+@media (max-width: 480px) {
+  .agui-launcher {
+    right: 16px;
+    bottom: 16px;
+  }
+  .agui-root[data-position="left"] .agui-launcher {
+    left: 16px;
+  }
+  .agui-panel {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    height: calc(100vh - 16px);
+    height: calc(100dvh - 16px);
+    max-height: none;
+    border-radius: 16px;
+    transform: translateY(24px);
+  }
+  .agui-root[data-position="left"] .agui-panel {
+    left: 8px;
+    right: 8px;
+  }
+}
