@@ -116,6 +116,61 @@ async function testSkillForwardedProp() {
   console.log("  ✓ forwardedProps.skillId reaches the mock backend");
 }
 
+async function testConversationsApi() {
+  const unauthorized = await fetch(`${BASE_URL}/conversations?page=1&pageSize=10`);
+  assert.equal(unauthorized.status, 400, "conversations should require userToken and agentId");
+
+  const first = await fetch(
+    `${BASE_URL}/conversations?page=1&pageSize=10&userToken=u-e2e&agentId=a-e2e`,
+  );
+  assert.equal(first.status, 200);
+  const page1 = await first.json();
+  assert.equal(page1.items.length, 10);
+  assert.equal(page1.hasMore, true);
+  assert.ok(
+    page1.items.every(
+      (item) =>
+        item.threadId &&
+        item.title &&
+        item.content &&
+        typeof item.time === "number" &&
+        item.turns > 0 &&
+        item.msgCount > 0,
+    ),
+    "each conversation card should carry all fields",
+  );
+
+  const third = await fetch(
+    `${BASE_URL}/conversations?page=3&pageSize=10&userToken=u-e2e&agentId=a-e2e`,
+  );
+  const page3 = await third.json();
+  assert.equal(page3.items.length, 3, "total 23 items -> page 3 has 3");
+  assert.equal(page3.hasMore, false);
+  console.log("  ✓ conversations endpoint paginates with userToken/agentId");
+}
+
+async function testIdentityForwardedProps() {
+  const agent = new HttpAgent({ url: `${BASE_URL}/agent`, threadId: randomUUID() });
+  agent.addMessage({ id: randomUUID(), role: "user", content: "身份测试" });
+
+  let text = "";
+  await agent.runAgent(
+    { forwardedProps: { userToken: "u-e2e", agentId: "a-e2e" } },
+    {
+      onTextMessageContentEvent: ({ event }) => {
+        text += event.delta;
+      },
+      onRunFailed: ({ error }) => {
+        throw error;
+      },
+    },
+  );
+
+  assert.ok(text.includes("userToken: u-e2e"), "userToken should reach the backend");
+  assert.ok(text.includes("agentId: a-e2e"), "agentId should reach the backend");
+  console.log("  ✓ forwardedProps carries userToken and agentId");
+}
+
 async function testErrorEvent() {
   const agent = new HttpAgent({ url: `${BASE_URL}/agent`, threadId: randomUUID() });
   agent.addMessage({ id: randomUUID(), role: "user", content: "请触发报错" });
@@ -150,6 +205,8 @@ try {
   const agent = await testStreamingReply();
   await testFollowUpTurn(agent);
   await testSkillForwardedProp();
+  await testConversationsApi();
+  await testIdentityForwardedProps();
   await testErrorEvent();
   console.log("[e2e] all checks passed");
   process.exitCode = 0;

@@ -117,12 +117,12 @@ export function useChat(config) {
     /** @type {ChatMessage} */
     const message = { id: createId(), role: "user", content, status: "done" };
     messages.value.push(message);
-    persist();
 
     if (!session.send(content, options)) {
       removeMessage(message.id);
       return false;
     }
+    persist();
     return true;
   }
 

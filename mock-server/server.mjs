@@ -22,12 +22,15 @@ const STATIC_FILES = {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function buildReply(userText, turn, skillId) {
+function buildReply(userText, turn, skillId, userToken, agentId) {
   const quoted = userText.length > 80 ? userText.slice(0, 80) + "…" : userText;
   return [
     `收到你的消息：「${quoted}」`,
     "",
     ...(skillId ? [`已收到技能请求（skillId: ${skillId}），正在按该技能处理本次消息。`, ""] : []),
+    ...(userToken || agentId
+      ? [`已携带身份信息（userToken: ${userToken || "-"}, agentId: ${agentId || "-"}）。`, ""]
+      : []),
     `这是第 ${turn} 轮对话，我是本地 AG-UI mock 后端，正在以 SSE 事件流的方式逐段返回这段文字。`,
     "",
     "下面验证一下代码块的展示效果：",
@@ -80,6 +83,8 @@ async function handleAgent(req, res) {
   const userText = typeof lastUser?.content === "string" ? lastUser.content : "";
   const userTurns = messages.filter((m) => m && m.role === "user").length;
   const skillId = typeof input.forwardedProps?.skillId === "string" ? input.forwardedProps.skillId : "";
+  const userToken = typeof input.forwardedProps?.userToken === "string" ? input.forwardedProps.userToken : "";
+  const agentId = typeof input.forwardedProps?.agentId === "string" ? input.forwardedProps.agentId : "";
 
   res.writeHead(200, {
     ...CORS_HEADERS,
@@ -113,7 +118,7 @@ async function handleAgent(req, res) {
   const messageId = "msg-" + Math.random().toString(36).slice(2, 10);
   send({ type: "TEXT_MESSAGE_START", messageId, role: "assistant", ...meta() });
 
-  for (const delta of buildReply(userText, userTurns, skillId)) {
+  for (const delta of buildReply(userText, userTurns, skillId, userToken, agentId)) {
     if (closed) break;
     send({ type: "TEXT_MESSAGE_CONTENT", messageId, delta, ...meta() });
     await sleep(30);
@@ -144,8 +149,54 @@ async function handleStatic(res, urlPath) {
   }
 }
 
+function handleConversations(res, url) {
+  const parsePositiveInt = (raw, fallback) => {
+    const n = parseInt(raw || "", 10);
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+  };
+  const page = parsePositiveInt(url.searchParams.get("page"), 1);
+  const pageSize = Math.min(50, parsePositiveInt(url.searchParams.get("pageSize"), 10));
+  const userToken = url.searchParams.get("userToken") || "";
+  const agentId = url.searchParams.get("agentId") || "";
+
+  if (!userToken || !agentId) {
+    res.writeHead(400, { ...CORS_HEADERS, "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ error: "userToken and agentId are required" }));
+    return;
+  }
+
+  const TOTAL = 23;
+  const start = (page - 1) * pageSize;
+  const now = Date.now();
+  const items = [];
+  for (let i = start; i < Math.min(TOTAL, start + pageSize); i++) {
+    const n = i + 1;
+    const turns = 1 + (n * 3) % 7;
+    items.push({
+      threadId: `thread-history-${String(n).padStart(2, "0")}`,
+      title: `历史会话 ${n} · ${agentId}`,
+      content: `这是第 ${n} 个历史会话的缩略内容，记录了用户 ${userToken} 与该 agent 的历史对话摘要。`,
+      time: now - n * 3600 * 1000,
+      turns,
+      msgCount: turns * 2,
+    });
+  }
+
+  res.writeHead(200, { ...CORS_HEADERS, "Content-Type": "application/json; charset=utf-8" });
+  res.end(
+    JSON.stringify({
+      items,
+      page,
+      pageSize,
+      total: TOTAL,
+      hasMore: start + items.length < TOTAL,
+    }),
+  );
+}
+
 const server = http.createServer(async (req, res) => {
-  const urlPath = new URL(req.url || "/", "http://localhost").pathname;
+  const url = new URL(req.url || "/", "http://localhost");
+  const urlPath = url.pathname;
 
   if (req.method === "OPTIONS") {
     res.writeHead(204, CORS_HEADERS);
@@ -154,6 +205,10 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.method === "POST" && urlPath === "/agent") {
     await handleAgent(req, res);
+    return;
+  }
+  if (req.method === "GET" && urlPath === "/conversations") {
+    handleConversations(res, url);
     return;
   }
   if (req.method === "GET" && urlPath === "/health") {

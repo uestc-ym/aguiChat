@@ -4,7 +4,11 @@ export const DEFAULT_WELCOME = "你好！有什么可以帮你的吗？";
  * @typedef {Object} AguiChatConfig
  * @property {string} agentUrl                   AG-UI 兼容端点（必填）
  * @property {Record<string, string>} [headers]  请求头，如 Authorization
+ * @property {string} [userToken]               用户身份标识，随每次接口调用传给后端
+ * @property {string} [agentId]                 调用的 agent 标识，随每次接口调用传给后端
  * @property {Record<string, unknown>} [forwardedProps]  透传给 agent 的自定义参数
+ * @property {string} [historyUrl]              历史会话列表接口地址（不配置则不显示历史会话按钮）
+ * @property {number} [historyPageSize]         历史会话每页条数，默认 10
  * @property {string} [title]                    标题，默认「AI 助手」
  * @property {string} [subtitle]                 副标题
  * @property {string} [welcomeMessage]           无历史时的欢迎语，传 "" 可隐藏
@@ -26,6 +30,11 @@ function toCssSize(value) {
   return null;
 }
 
+/** @param {unknown} value */
+function toNonEmptyString(value) {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
 /**
  * 合并默认值并校验配置。
  * @param {AguiChatConfig} config
@@ -40,7 +49,14 @@ export function resolveConfig(config) {
     ...config,
     agentUrl: typeof config?.agentUrl === "string" ? config.agentUrl.trim() : "",
     headers: config.headers,
+    userToken: toNonEmptyString(config.userToken),
+    agentId: toNonEmptyString(config.agentId),
     forwardedProps: config.forwardedProps,
+    historyUrl: toNonEmptyString(config.historyUrl),
+    historyPageSize:
+      typeof config.historyPageSize === "number" && config.historyPageSize > 0
+        ? Math.floor(config.historyPageSize)
+        : 10,
     title: config.title ?? "AI 助手",
     subtitle: config.subtitle ?? "",
     welcomeMessage: config.welcomeMessage ?? DEFAULT_WELCOME,

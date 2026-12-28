@@ -4,7 +4,7 @@ import widgetStyles from "./widget/styles.css";
 import { resolveConfig } from "./config.js";
 import { useChat } from "./composables/useChat.js";
 
-export const version = "0.3.0";
+export const version = "0.4.0";
 
 let instance = null;
 

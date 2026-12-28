@@ -21,6 +21,7 @@ import { HttpAgent, randomUUID } from "@ag-ui/client";
  *   session:
  *     send(text, options) -> boolean     发起一次请求；返回是否被接受
  *                                        options.skillId 会并入 forwardedProps.skillId 传给后端
+ *                                        自定义实现时请同样把 config.userToken / config.agentId 传给后端
  *     abort()                            停止当前请求
  *     clear()                            重置会话（新 threadId / 清空上下文）
  *     getThreadId() -> string            当前会话 id（持久化用）
@@ -50,6 +51,9 @@ export function createAguiSession({ config, saved, handlers }) {
 
   function createAgent(threadId, initialMessages) {
     subscription?.unsubscribe();
+    runActive = false;
+    abortRequested = false;
+    runErrored = false;
 
     agent = new HttpAgent({
       url: config.agentUrl,
@@ -132,12 +136,14 @@ export function createAguiSession({ config, saved, handlers }) {
       agent.addMessage({ id: randomUUID(), role: "user", content });
       runActive = true;
 
-      const forwardedProps =
-        options && options.skillId != null
-          ? { ...(config.forwardedProps ?? {}), skillId: options.skillId }
-          : config.forwardedProps;
+      const forwardedProps = { ...(config.forwardedProps ?? {}) };
+      if (config.userToken) forwardedProps.userToken = config.userToken;
+      if (config.agentId) forwardedProps.agentId = config.agentId;
+      if (options && options.skillId != null) forwardedProps.skillId = options.skillId;
 
-      agent.runAgent({ forwardedProps }).catch(() => undefined);
+      agent
+        .runAgent({ forwardedProps: Object.keys(forwardedProps).length ? forwardedProps : undefined })
+        .catch(() => undefined);
       return true;
     },
 
