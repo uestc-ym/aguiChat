@@ -4,13 +4,19 @@ import replace from "@rollup/plugin-replace";
 import terser from "@rollup/plugin-terser";
 import vue from "unplugin-vue/rollup";
 
-// 所有样式集中在 src/widget/styles.css：这里把 .css 作为字符串导出，
-// 运行时注入 Shadow Root。不要用 SFC 的 <style> 块——Rollup 下没有 CSS 注入管线。
-function rawCss() {
+// 1) 所有样式集中在 src/widget/styles.css：作为字符串导出，运行时注入 Shadow Root。
+//    不要用 SFC 的 <style> 块——Rollup 下没有 CSS 注入管线。
+// 2) src/static/img/logo.js 与 bubble.js 是 img 标签 HTML 片段（内嵌 base64）：同样按字符串导出，
+//    运行时解析出 src/alt 渲染，避免直接注入 HTML。
+function rawText() {
   return {
-    name: "raw-css",
+    name: "raw-text",
     transform(code, id) {
-      if (id.endsWith(".css")) {
+      if (
+        id.endsWith(".css") ||
+        id.endsWith("/src/static/img/logo.js") ||
+        id.endsWith("/src/static/img/bubble.js")
+      ) {
         return { code: `export default ${JSON.stringify(code)};`, map: null };
       }
       return null;
@@ -21,7 +27,7 @@ function rawCss() {
 export default {
   input: "src/index.js",
   plugins: [
-    rawCss(),
+    rawText(),
     resolve({ browser: true, exportConditions: ["browser", "module"] }),
     commonjs(),
     vue(),

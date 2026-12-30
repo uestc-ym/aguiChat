@@ -1,6 +1,6 @@
 {
   "name": "agui-chat-widget",
-  "version": "0.4.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "description": "Embeddable AG-UI chat widget SDK built with Vue and @ag-ui/client",
@@ -10,7 +10,8 @@
     "dev": "rollup -c -w",
     "mock": "node mock-server/server.mjs",
     "demo": "npm run build && node mock-server/server.mjs",
-    "e2e": "node scripts/e2e.mjs"
+    "e2e": "node scripts/e2e.mjs",
+    "doc": "node scripts/generate-api-doc.mjs"
   },
   "dependencies": {
     "@ag-ui/client": "^1.0.5",
@@ -21,6 +22,7 @@
     "@rollup/plugin-node-resolve": "^15.3.1",
     "@rollup/plugin-replace": "^6.0.3",
     "@rollup/plugin-terser": "^1.1.0",
+    "docx": "^9.22.0",
     "rollup": "^3.29.5",
     "unplugin-vue": "^8.0.1"
   }

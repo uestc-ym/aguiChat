@@ -42,6 +42,19 @@
   box-shadow: 0 12px 30px rgba(15, 23, 42, 0.3);
 }
 
+/* 使用 bubble.js 的 base64 气泡图片时：白底圆形 + 图片居中 */
+.agui-launcher.has-image {
+  background: #ffffff;
+}
+
+.agui-launcher-img {
+  display: block;
+  width: 38px;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
 .agui-launcher:focus-visible,
 .agui-close:focus-visible,
 .agui-icon-btn:focus-visible,
@@ -100,13 +113,30 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: 8px;
+  padding: 12px 14px;
   /* background: var(--agui-primary, #4f46e5); */
-  color: #ffffff;
+  color: #1f2937;
   cursor: grab;
   touch-action: none;
   border-bottom: 1px solid #f0f2f6;
+}
+
+.agui-logo {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 22px;
+}
+
+.agui-logo img {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: 120px;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
 }
 
 .agui-header-text {
@@ -129,7 +159,7 @@
   gap: 6px;
   margin-top: 2px;
   font-size: 12px;
-  opacity: 0.85;
+  color: #6b7280;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -146,41 +176,58 @@
   gap: 6px;
 }
 
-.agui-new {
-  height: 32px;
-  padding: 0 10px;
+/* 新事项 / 已办事项：图标 + 文案（无按钮底色） */
+.agui-new,
+.agui-history-btn {
+  height: 30px;
+  padding: 0 6px;
   border: none;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
+  border-radius: 8px;
+  background: transparent;
   font: inherit;
   font-size: 12.5px;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   white-space: nowrap;
   cursor: pointer;
   transition: background 0.15s ease;
 }
 
-.agui-new:hover {
-  background: rgba(255, 255, 255, 0.26);
+.agui-new {
+  color: var(--agui-primary, #4f46e5);
+  font-weight: 600;
 }
 
-.agui-new:focus-visible {
-  outline: 2px solid #ffffff;
+.agui-history-btn {
+  color: #4b5563;
+}
+
+.agui-new:hover,
+.agui-history-btn:hover {
+  background: #f3f4f6;
+}
+
+.agui-new:focus-visible,
+.agui-history-btn:focus-visible {
+  outline: 2px solid var(--agui-primary, #4f46e5);
   outline-offset: 2px;
+}
+
+.agui-new svg,
+.agui-history-btn svg {
+  flex: none;
 }
 
 .agui-close,
 .agui-icon-btn {
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border: none;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
+  border-radius: 8px;
+  background: #f3f4f6;
+  color: #4b5563;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -190,7 +237,7 @@
 
 .agui-close:hover,
 .agui-icon-btn:hover {
-  background: rgba(255, 255, 255, 0.26);
+  background: #e5e7eb;
 }
 
 .agui-messages {
@@ -556,6 +603,7 @@
 }
 
 .agui-history-card {
+  position: relative;
   flex: none;
   display: flex;
   flex-direction: column;
@@ -565,12 +613,39 @@
   border: 1px solid #e5e7eb;
   border-radius: 10px;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.agui-history-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.agui-history-card.is-busy {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.agui-history-card.menu-open {
+  z-index: 5;
 }
 
 .agui-history-card-head {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
+  padding-right: 22px;
+}
+
+.agui-history-pin-tag {
+  flex: none;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--agui-primary, #4f46e5);
+  color: #ffffff;
+  font-size: 10px;
+  line-height: 1.2;
 }
 
 .agui-history-card-title {
@@ -584,10 +659,175 @@
   text-overflow: ellipsis;
 }
 
+/* 卡片右上角三点操作：hover / 菜单展开 / 键盘聚焦时显示 */
+.agui-history-more {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.agui-history-card:hover .agui-history-more,
+.agui-history-card:focus-within .agui-history-more,
+.agui-history-card.menu-open .agui-history-more {
+  opacity: 1;
+}
+
+.agui-history-more:hover,
+.agui-history-card.menu-open .agui-history-more {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+@media (hover: none) {
+  .agui-history-more {
+    opacity: 1;
+  }
+}
+
+.agui-history-menu {
+  position: absolute;
+  top: 32px;
+  right: 6px;
+  z-index: 10;
+  min-width: 104px;
+  padding: 4px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.agui-history-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #374151;
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.agui-history-menu-item svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.agui-history-menu-item:hover {
+  background: #f3f4f6;
+}
+
+.agui-history-menu-danger {
+  color: #dc2626;
+}
+
+.agui-history-menu-danger:hover {
+  background: #fef2f2;
+}
+
+/* 删除二次确认弹窗 */
+.agui-confirm-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.45);
+  pointer-events: auto;
+}
+
+.agui-confirm-dialog {
+  width: 100%;
+  max-width: 250px;
+  padding: 16px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.25);
+}
+
+.agui-confirm-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.agui-confirm-text {
+  margin-top: 8px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #6b7280;
+  overflow-wrap: anywhere;
+}
+
+.agui-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.agui-confirm-cancel,
+.agui-confirm-delete {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.agui-confirm-cancel {
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #374151;
+}
+
+.agui-confirm-cancel:hover {
+  background: #f9fafb;
+}
+
+.agui-confirm-delete {
+  border: none;
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.agui-confirm-delete:hover {
+  background: #b91c1c;
+}
+
+.agui-confirm-delete:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .agui-history-card-time {
   flex: none;
-  font-size: 11.5px;
-  color: #9ca3af;
   white-space: nowrap;
 }
 
@@ -602,7 +842,7 @@
 .agui-history-card-meta {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   font-size: 11.5px;
   color: #9ca3af;
   white-space: nowrap;
@@ -610,7 +850,8 @@
 
 .agui-history-card-thread {
   margin-left: auto;
-  max-width: 48%;
+  min-width: 0;
+  max-width: 38%;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   overflow: hidden;
   text-overflow: ellipsis;

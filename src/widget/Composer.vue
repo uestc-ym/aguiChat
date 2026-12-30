@@ -49,11 +49,12 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { nextTick, ref } from "vue";
 
 const props = defineProps({
   streaming: { type: Boolean, default: false },
   placeholder: { type: String, default: "输入消息…" },
+  skills: { type: Array, default: () => [] },
 });
 
 const emit = defineEmits(["send", "abort"]);
@@ -70,12 +71,47 @@ function onSubmit() {
   submit();
 }
 
+// 查找文本开头匹配的技能（优先匹配更长的名称）
+function matchSkillPrefix(value) {
+  const trimmed = value.replace(/^\s+/, "");
+  const sorted = [...props.skills].sort((a, b) => b.name.length - a.name.length);
+  for (const skill of sorted) {
+    const prefix = "@" + skill.name;
+    if (
+      trimmed.startsWith(prefix) &&
+      (trimmed.length === prefix.length || /\s/.test(trimmed[prefix.length]))
+    ) {
+      return { skill, prefix };
+    }
+  }
+  return null;
+}
+
 function submit() {
   const content = text.value.trim();
   if (!content) return;
-  emit("send", content);
+  const match = matchSkillPrefix(content);
+  if (match) emit("send", content, { skillId: match.skill.skillId });
+  else emit("send", content);
   text.value = "";
   autoResize();
+}
+
+// 点击技能卡：输入框展示 @skill名称，光标停在后面方便继续追加输入
+function insertSkill(skill) {
+  const current = text.value.replace(/^\s+/, "");
+  const existing = matchSkillPrefix(current);
+  const rest = existing ? current.slice(existing.prefix.length).replace(/^\s+/, "") : current;
+  const prefix = "@" + skill.name + " ";
+  text.value = prefix + rest;
+  nextTick(() => {
+    autoResize();
+    const el = textareaEl.value;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    const caret = rest ? text.value.length : prefix.length;
+    el.setSelectionRange(caret, caret);
+  });
 }
 
 // 中文输入法组词中按 Enter 不发送（IME 守卫）
@@ -91,4 +127,6 @@ function autoResize() {
   el.style.height = "auto";
   el.style.height = Math.min(el.scrollHeight, 120) + "px";
 }
+
+defineExpose({ insertSkill });
 </script>

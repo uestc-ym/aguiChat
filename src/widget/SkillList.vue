@@ -1,5 +1,5 @@
 <template>
-  <div v-if="skills.length" class="agui-skills" :data-disabled="disabled ? 'true' : 'false'">
+  <div v-if="skills.length" class="agui-skills">
     <button
       v-for="skill in skills"
       :key="skill.skillId"
@@ -31,10 +31,8 @@
 </template>
 
 <script setup>
-import { skills } from "../skills.js";
-
-const props = defineProps({
-  disabled: { type: Boolean, default: false },
+defineProps({
+  skills: { type: Array, default: () => [] },
 });
 
 const emit = defineEmits(["select"]);
@@ -44,7 +42,6 @@ function isImageIcon(icon) {
 }
 
 function select(skill) {
-  if (props.disabled) return;
   emit("select", skill);
 }
 </script>

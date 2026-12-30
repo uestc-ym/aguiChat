@@ -24,6 +24,7 @@ import { HttpAgent, randomUUID } from "@ag-ui/client";
  *                                        自定义实现时请同样把 config.userToken / config.agentId 传给后端
  *     abort()                            停止当前请求
  *     clear()                            重置会话（新 threadId / 清空上下文）
+ *     resume(threadId, messages)         切换到已有会话：以历史消息为上下文续接对话
  *     getThreadId() -> string            当前会话 id（持久化用）
  *
  * @param {{
@@ -157,6 +158,17 @@ export function createAguiSession({ config, saved, handlers }) {
       abortRequested = true;
       if (agent.isRunning) agent.abortRun();
       createAgent();
+    },
+
+    /**
+     * 切换到已有会话，用历史消息作为上下文续接对话
+     * @param {string} threadId
+     * @param {Array<{id: string, role: string, content: string}>} messages
+     */
+    resume(threadId, messages) {
+      abortRequested = true;
+      if (agent.isRunning) agent.abortRun();
+      createAgent(threadId || undefined, Array.isArray(messages) ? messages : []);
     },
 
     getThreadId() {

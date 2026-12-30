@@ -70,8 +70,8 @@
       用来验证右下角的聊天浮窗通过 Shadow DOM 完全隔离样式。
     </p>
     <div class="card">
-      <p>浮窗功能：流式回复、代码块样式、停止生成、新对话、技能卡片、历史会话抽屉、拖拽/缩放/全屏、刷新后保留会话（localStorage）。</p>
-      <p>尺寸按视口百分比配置（width: "30%", height: "80%"）。试试发送「你好」、点击技能卡、打开历史会话，或拖动标题栏/右下角缩放窗口/全屏。</p>
+      <p>浮窗功能：流式回复、代码块样式、停止生成、新事项、已办事项（置顶/删除）、技能卡片（点击填入 @技能名）、拖拽/缩放/全屏、刷新后保留会话（localStorage）。</p>
+      <p>尺寸按视口百分比配置（width: "30%", height: "80%"）；skills 通过 init 传入技能名称列表。试试发送「你好」、点击技能卡继续输入后发送，或打开已办事项。</p>
       <button id="clear-history" type="button">调用 AguiChat.clearHistory()</button>
     </div>
     <div class="card">
@@ -95,6 +95,7 @@
       userToken: "demo-user-token",
       agentId: "demo-agent",
       historyUrl: "/conversations",
+      skills: ["翻译助手", "文档摘要", "会议纪要"],
       storageKey: "demo",
     });
     document.getElementById("clear-history").addEventListener("click", function () {

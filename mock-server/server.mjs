@@ -8,7 +8,7 @@ const PORT = Number(process.env.PORT || 3001);
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+  "Access-Control-Allow-Methods": "POST, GET, DELETE, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With",
   "Access-Control-Max-Age": "86400",
 };
@@ -149,38 +149,58 @@ async function handleStatic(res, urlPath) {
   }
 }
 
+const CONVERSATION_TOTAL = 23;
+const conversationState = {
+  pinned: new Set(),
+  deleted: new Set(),
+};
+const conversationThreadId = (n) => `thread-history-${String(n).padStart(2, "0")}`;
+
+function parseIdentityOrFail(res, url) {
+  const userToken = url.searchParams.get("userToken") || "";
+  const agentId = url.searchParams.get("agentId") || "";
+  if (!userToken || !agentId) {
+    res.writeHead(400, { ...CORS_HEADERS, "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ error: "userToken and agentId are required" }));
+    return null;
+  }
+  return { userToken, agentId };
+}
+
 function handleConversations(res, url) {
+  const identity = parseIdentityOrFail(res, url);
+  if (!identity) return;
+  const { userToken, agentId } = identity;
+
   const parsePositiveInt = (raw, fallback) => {
     const n = parseInt(raw || "", 10);
     return Number.isFinite(n) && n > 0 ? n : fallback;
   };
   const page = parsePositiveInt(url.searchParams.get("page"), 1);
   const pageSize = Math.min(50, parsePositiveInt(url.searchParams.get("pageSize"), 10));
-  const userToken = url.searchParams.get("userToken") || "";
-  const agentId = url.searchParams.get("agentId") || "";
 
-  if (!userToken || !agentId) {
-    res.writeHead(400, { ...CORS_HEADERS, "Content-Type": "application/json; charset=utf-8" });
-    res.end(JSON.stringify({ error: "userToken and agentId are required" }));
-    return;
-  }
-
-  const TOTAL = 23;
-  const start = (page - 1) * pageSize;
   const now = Date.now();
-  const items = [];
-  for (let i = start; i < Math.min(TOTAL, start + pageSize); i++) {
-    const n = i + 1;
+  const all = [];
+  for (let n = 1; n <= CONVERSATION_TOTAL; n++) {
+    const threadId = conversationThreadId(n);
+    if (conversationState.deleted.has(threadId)) continue;
     const turns = 1 + (n * 3) % 7;
-    items.push({
-      threadId: `thread-history-${String(n).padStart(2, "0")}`,
+    all.push({
+      threadId,
       title: `历史会话 ${n} · ${agentId}`,
       content: `这是第 ${n} 个历史会话的缩略内容，记录了用户 ${userToken} 与该 agent 的历史对话摘要。`,
       time: now - n * 3600 * 1000,
       turns,
       msgCount: turns * 2,
+      pinned: conversationState.pinned.has(threadId),
     });
   }
+  // 置顶优先，其余保持原顺序（sort 稳定）
+  all.sort((a, b) => Number(b.pinned) - Number(a.pinned));
+
+  const total = all.length;
+  const start = (page - 1) * pageSize;
+  const items = all.slice(start, start + pageSize);
 
   res.writeHead(200, { ...CORS_HEADERS, "Content-Type": "application/json; charset=utf-8" });
   res.end(
@@ -188,10 +208,63 @@ function handleConversations(res, url) {
       items,
       page,
       pageSize,
-      total: TOTAL,
-      hasMore: start + items.length < TOTAL,
+      total,
+      hasMore: start + items.length < total,
     }),
   );
+}
+
+async function handleConversationPin(req, res, url, threadId) {
+  if (!parseIdentityOrFail(res, url)) return;
+  let body = {};
+  try {
+    body = JSON.parse((await readBody(req)) || "{}");
+  } catch {
+    res.writeHead(400, { ...CORS_HEADERS, "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ error: "invalid JSON body" }));
+    return;
+  }
+  const pinned = !!body.pinned;
+  if (pinned) conversationState.pinned.add(threadId);
+  else conversationState.pinned.delete(threadId);
+  res.writeHead(200, { ...CORS_HEADERS, "Content-Type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify({ ok: true, pinned }));
+}
+
+function handleConversationDelete(res, url, threadId) {
+  if (!parseIdentityOrFail(res, url)) return;
+  conversationState.deleted.add(threadId);
+  conversationState.pinned.delete(threadId);
+  res.writeHead(200, { ...CORS_HEADERS, "Content-Type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify({ ok: true }));
+}
+
+// 单条会话详情：点击已办事项卡片进入历史会话时返回历史消息
+function handleConversationDetail(res, url, threadId) {
+  if (!parseIdentityOrFail(res, url)) return;
+  const match = /^thread-history-(\d+)$/.exec(threadId);
+  const n = match ? Number(match[1]) : NaN;
+  if (!match || n < 1 || n > CONVERSATION_TOTAL || conversationState.deleted.has(threadId)) {
+    res.writeHead(404, { ...CORS_HEADERS, "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ error: "conversation not found" }));
+    return;
+  }
+  const turns = 1 + (n * 3) % 7;
+  const messages = [];
+  for (let t = 1; t <= turns; t++) {
+    messages.push({
+      id: `hist-${n}-u${t}`,
+      role: "user",
+      content: `历史消息 ${n}-${t}：请帮我处理第 ${t} 项事务`,
+    });
+    messages.push({
+      id: `hist-${n}-a${t}`,
+      role: "assistant",
+      content: `历史回复 ${n}-${t}：第 ${t} 项事务已处理完成。`,
+    });
+  }
+  res.writeHead(200, { ...CORS_HEADERS, "Content-Type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify({ threadId, title: `历史会话 ${n}`, messages }));
 }
 
 const server = http.createServer(async (req, res) => {
@@ -206,6 +279,22 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "POST" && urlPath === "/agent") {
     await handleAgent(req, res);
     return;
+  }
+  const conversationItemMatch = urlPath.match(/^\/conversations\/([^/]+)(\/pin)?$/);
+  if (conversationItemMatch) {
+    const threadId = decodeURIComponent(conversationItemMatch[1]);
+    if (req.method === "GET" && !conversationItemMatch[2]) {
+      handleConversationDetail(res, url, threadId);
+      return;
+    }
+    if (req.method === "DELETE" && !conversationItemMatch[2]) {
+      handleConversationDelete(res, url, threadId);
+      return;
+    }
+    if (req.method === "POST" && conversationItemMatch[2] === "/pin") {
+      await handleConversationPin(req, res, url, threadId);
+      return;
+    }
   }
   if (req.method === "GET" && urlPath === "/conversations") {
     handleConversations(res, url);

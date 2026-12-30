@@ -9,11 +9,21 @@
     <button
       type="button"
       class="agui-launcher"
+      :class="{ 'has-image': !!bubbleSrc }"
       aria-label="打开聊天"
       :aria-expanded="ui.open ? 'true' : 'false'"
       @click="openPanel"
     >
+      <img
+        v-if="bubbleSrc"
+        class="agui-launcher-img"
+        :src="bubbleSrc"
+        alt=""
+        aria-hidden="true"
+        draggable="false"
+      />
       <svg
+        v-else
         viewBox="0 0 24 24"
         width="22"
         height="22"
@@ -39,7 +49,7 @@
       @send="chat.send"
       @abort="chat.abort"
       @new-conversation="chat.clearHistory"
-      @skill="onSkillSelect"
+      @open-conversation="onOpenConversation"
     />
   </div>
 </template>
@@ -47,6 +57,7 @@
 <script setup>
 import { nextTick, ref, watch } from "vue";
 import ChatPanel from "./ChatPanel.vue";
+import { bubbleSrc } from "../utils/bubble.js";
 
 const props = defineProps({
   config: { type: Object, required: true },
@@ -68,9 +79,9 @@ function closePanel() {
   props.ui.open = false;
 }
 
-// 点击技能卡：name 作为用户消息发送，skillId 通过 forwardedProps 传给后端
-function onSkillSelect(skill) {
-  props.chat.send(skill.name, { skillId: skill.skillId });
+// 进入历史会话并续接对话
+function onOpenConversation(conversation) {
+  props.chat.openConversation(conversation.threadId, conversation.messages);
 }
 
 watch(

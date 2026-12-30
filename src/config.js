@@ -1,3 +1,5 @@
+import { skills as defaultSkills } from "./skills.js";
+
 export const DEFAULT_WELCOME = "你好！有什么可以帮你的吗？";
 
 /**
@@ -9,6 +11,8 @@ export const DEFAULT_WELCOME = "你好！有什么可以帮你的吗？";
  * @property {Record<string, unknown>} [forwardedProps]  透传给 agent 的自定义参数
  * @property {string} [historyUrl]              历史会话列表接口地址（不配置则不显示历史会话按钮）
  * @property {number} [historyPageSize]         历史会话每页条数，默认 10
+ * @property {Array<string | {name: string, skillId?: string, icon?: string}>} [skills]
+ *                                               技能卡片列表：技能名称数组（或对象数组）；不传则使用 src/skills.js 默认配置
  * @property {string} [title]                    标题，默认「AI 助手」
  * @property {string} [subtitle]                 副标题
  * @property {string} [welcomeMessage]           无历史时的欢迎语，传 "" 可隐藏
@@ -33,6 +37,37 @@ function toCssSize(value) {
 /** @param {unknown} value */
 function toNonEmptyString(value) {
   return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+/**
+ * 归一化技能列表：支持名称字符串数组或对象数组。
+ * 字符串条目命中默认配置时复用其 skillId/icon，否则 skillId 取名称本身。
+ * @param {unknown} input
+ */
+function normalizeSkills(input) {
+  const source = input === undefined || input === null ? defaultSkills : input;
+  if (!Array.isArray(source)) return [];
+  const result = [];
+  const seen = new Set();
+  for (const item of source) {
+    let name = "";
+    let skillId = "";
+    let icon = "";
+    if (typeof item === "string") {
+      name = item.trim();
+      const preset = defaultSkills.find((skill) => skill.name === name);
+      skillId = preset ? preset.skillId : name;
+      icon = preset?.icon ?? "";
+    } else if (item && typeof item === "object") {
+      name = typeof item.name === "string" ? item.name.trim() : "";
+      skillId = toNonEmptyString(item.skillId) ?? name;
+      icon = typeof item.icon === "string" ? item.icon : "";
+    }
+    if (!name || !skillId || seen.has(skillId)) continue;
+    seen.add(skillId);
+    result.push({ name, skillId, icon });
+  }
+  return result;
 }
 
 /**
@@ -68,6 +103,7 @@ export function resolveConfig(config) {
     zIndex: config.zIndex ?? 2147483000,
     width: toCssSize(config.width),
     height: toCssSize(config.height),
+    skills: normalizeSkills(config.skills),
     createSession: config.createSession ?? null,
   };
 }

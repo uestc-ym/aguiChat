@@ -149,6 +149,61 @@ async function testConversationsApi() {
   console.log("  ✓ conversations endpoint paginates with userToken/agentId");
 }
 
+async function testConversationActions() {
+  const auth = "userToken=u-e2e&agentId=a-e2e";
+  const headers = { "Content-Type": "application/json" };
+
+  const detailRes = await fetch(`${BASE_URL}/conversations/thread-history-02?${auth}`);
+  assert.equal(detailRes.status, 200);
+  const detail = await detailRes.json();
+  assert.equal(detail.threadId, "thread-history-02");
+  assert.equal(detail.messages.length, 14, "7 turns -> 14 messages");
+  assert.ok(
+    detail.messages[0].role === "user" &&
+      typeof detail.messages[0].content === "string" &&
+      detail.messages[0].id,
+    "detail messages should carry id/role/content",
+  );
+  const missing = await fetch(`${BASE_URL}/conversations/thread-unknown?${auth}`);
+  assert.equal(missing.status, 404);
+
+  const pin = await fetch(`${BASE_URL}/conversations/thread-history-02/pin?${auth}`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ pinned: true }),
+  });
+  assert.equal(pin.status, 200);
+  let list = await (await fetch(`${BASE_URL}/conversations?page=1&pageSize=10&${auth}`)).json();
+  assert.equal(list.items[0].threadId, "thread-history-02", "pinned item should sort first");
+  assert.equal(list.items[0].pinned, true);
+  assert.equal(list.items[1].threadId, "thread-history-01");
+
+  await fetch(`${BASE_URL}/conversations/thread-history-02/pin?${auth}`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ pinned: false }),
+  });
+  list = await (await fetch(`${BASE_URL}/conversations?page=1&pageSize=10&${auth}`)).json();
+  assert.equal(list.items[0].threadId, "thread-history-01");
+  assert.equal(list.items[0].pinned, false);
+
+  const del = await fetch(`${BASE_URL}/conversations/thread-history-01?${auth}`, {
+    method: "DELETE",
+  });
+  assert.equal(del.status, 200);
+  list = await (await fetch(`${BASE_URL}/conversations?page=1&pageSize=10&${auth}`)).json();
+  assert.equal(list.total, 22);
+  assert.ok(!list.items.some((item) => item.threadId === "thread-history-01"));
+
+  const unauthorized = await fetch(`${BASE_URL}/conversations/thread-history-02/pin?userToken=u-e2e`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ pinned: true }),
+  });
+  assert.equal(unauthorized.status, 400);
+  console.log("  ✓ conversation pin / unpin / delete actions work");
+}
+
 async function testIdentityForwardedProps() {
   const agent = new HttpAgent({ url: `${BASE_URL}/agent`, threadId: randomUUID() });
   agent.addMessage({ id: randomUUID(), role: "user", content: "身份测试" });
@@ -206,6 +261,7 @@ try {
   await testFollowUpTurn(agent);
   await testSkillForwardedProp();
   await testConversationsApi();
+  await testConversationActions();
   await testIdentityForwardedProps();
   await testErrorEvent();
   console.log("[e2e] all checks passed");

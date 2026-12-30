@@ -139,10 +139,37 @@ export function useChat(config) {
     currentAssistantId.value = null;
   }
 
+  /**
+   * 进入一条已有会话并续接对话：载入历史消息、切换 threadId，
+   * 之后发送时会把完整历史一并带给后端。
+   * @param {string} threadId
+   * @param {Array<{id?: string, role: string, content: string}>} historyMessages
+   */
+  function openConversation(threadId, historyMessages) {
+    if (typeof session.resume !== "function") return false;
+
+    const normalized = (Array.isArray(historyMessages) ? historyMessages : [])
+      .filter((m) => m && typeof m.content === "string" && (m.role === "user" || m.role === "assistant"))
+      .map((m, index) => ({
+        id: typeof m.id === "string" && m.id ? m.id : `${createId()}-${index}`,
+        role: m.role,
+        content: m.content,
+        status: "done",
+      }));
+
+    session.resume(threadId, normalized);
+    messages.value = normalized;
+    streaming.value = false;
+    currentAssistantId.value = null;
+    showWelcome.value = normalized.length === 0;
+    persist();
+    return true;
+  }
+
   function destroy() {
     persist();
     session.destroy?.();
   }
 
-  return { messages, streaming, showWelcome, send, abort, clearHistory, destroy };
+  return { messages, streaming, showWelcome, send, abort, clearHistory, openConversation, destroy };
 }

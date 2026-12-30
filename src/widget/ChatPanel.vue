@@ -8,45 +8,25 @@
     @keydown.esc="onEscape"
   >
     <header class="agui-header" @pointerdown="onHeaderPointerDown">
+      <span v-if="logoSrc" class="agui-logo">
+        <img :src="logoSrc" :alt="logoAlt" draggable="false" />
+      </span>
       <div class="agui-header-text">
         <div class="agui-title">{{ config.title }}</div>
         <div class="agui-subtitle">{{ config.subtitle }}</div>
       </div>
       <div class="agui-actions">
         <button
-          v-if="config.historyUrl"
-          type="button"
-          class="agui-icon-btn"
-          aria-label="历史会话"
-          title="历史会话"
-          @click="historyOpen = true"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="9" />
-            <polyline points="12 7 12 12 15.5 14" />
-          </svg>
-        </button>
-        <button
           type="button"
           class="agui-new"
-          aria-label="开始新对话"
-          title="开始新对话"
+          aria-label="新事项"
+          title="新事项"
           @click="$emit('new-conversation')"
         >
           <svg
             viewBox="0 0 24 24"
-            width="16"
-            height="16"
+            width="15"
+            height="15"
             fill="none"
             stroke="currentColor"
             stroke-width="2"
@@ -57,7 +37,31 @@
             <line x1="12" y1="5" x2="12" y2="19" />
             <line x1="5" y1="12" x2="19" y2="12" />
           </svg>
-          <span>新对话</span>
+          <span>新事项</span>
+        </button>
+        <button
+          v-if="config.historyUrl"
+          type="button"
+          class="agui-history-btn"
+          aria-label="已办事项"
+          title="已办事项"
+          @click="historyOpen = true"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="15"
+            height="15"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <polyline points="12 7 12 12 15.5 14" />
+          </svg>
+          <span>已办事项</span>
         </button>
         <button
           type="button"
@@ -133,11 +137,13 @@
     />
 
     <div class="agui-footer">
-      <SkillList :disabled="streaming" @select="onSkillSelect" />
+      <SkillList :skills="config.skills" @select="onSkillSelect" />
       <Composer
+        ref="composerEl"
+        :skills="config.skills"
         :streaming="streaming"
         :placeholder="config.placeholder"
-        @send="$emit('send', $event)"
+        @send="onSend"
         @abort="$emit('abort')"
       />
     </div>
@@ -147,6 +153,7 @@
       :open="historyOpen"
       :config="config"
       @close="historyOpen = false"
+      @select="onHistorySelect"
     />
 
     <div
@@ -163,6 +170,7 @@ import MessageList from "./MessageList.vue";
 import SkillList from "./SkillList.vue";
 import Composer from "./Composer.vue";
 import HistoryDrawer from "./HistoryDrawer.vue";
+import { logoSrc, logoAlt } from "../utils/logo.js";
 
 const props = defineProps({
   config: { type: Object, required: true },
@@ -176,11 +184,24 @@ const emit = defineEmits([
   "send",
   "abort",
   "new-conversation",
-  "skill",
+  "open-conversation",
 ]);
 
+const composerEl = ref(null);
+
+// 点击技能卡：在输入框插入 @skill名称 前缀，由用户继续补充后发送
 function onSkillSelect(skill) {
-  emit("skill", skill);
+  composerEl.value?.insertSkill(skill);
+}
+
+function onSend(text, options) {
+  emit("send", text, options);
+}
+
+// 点击已办事项卡片：关闭抽屉并进入该历史会话
+function onHistorySelect(conversation) {
+  historyOpen.value = false;
+  emit("open-conversation", conversation);
 }
 
 const MIN_WIDTH = 300;
